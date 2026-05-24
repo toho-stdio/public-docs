@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ước tính Tái cấu trúc — Little Farm Story: Idle Tycoon</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2a2e3a;
+    --text: #c9d1d9;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --yellow: #d2991d;
+    --red: #f85149;
+    --purple: #a371f7;
+    --orange: #f0883e;
+    --cyan: #39d2c0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 2rem; margin-bottom: 0.25rem; color: #fff; }
+  h2 { font-size: 1.35rem; margin: 2.5rem 0 1rem; color: #e6edf3; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+  h3 { font-size: 1.1rem; margin: 1.5rem 0 0.75rem; color: #d0d7de; }
+  .subtitle { color: var(--muted); font-size: 0.95rem; margin-bottom: 2rem; }
+  .note { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+  }
+  .card .value { font-size: 1.8rem; font-weight: 700; }
+  .card .label { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+  .card.red .value { color: var(--red); }
+  .card.yellow .value { color: var(--yellow); }
+  .card.green .value { color: var(--green); }
+  .card.accent .value { color: var(--accent); }
+  .card.purple .value { color: var(--purple); }
+
+  /* Tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 1rem 0 1.5rem;
+    font-size: 0.9rem;
+  }
+  th, td {
+    text-align: left; padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  td:last-child, th:last-child { text-align: right; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .star { color: var(--yellow); }
+  .star-1::after { content: "★";              }
+  .star-2::after { content: "★★";            }
+  .star-3::after { content: "★★★";          }
+  .star-4::after { content: "★★★★";        }
+  .star-5::after { content: "★★★★★";      }
+
+  /* Summary grid */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .sum-box {
+    text-align: center;
+    padding: 1.25rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .sum-box .val { font-size: 1.5rem; font-weight: 700; }
+  .sum-box .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
+  .sum-box.opti .val { color: var(--green); }
+  .sum-box.real .val { color: var(--accent); }
+  .sum-box.pess .val { color: var(--red); }
+
+  /* Boxes */
+  .verdict {
+    margin: 2rem 0; padding: 1.5rem;
+    background: var(--card); border: 2px solid var(--red);
+    border-radius: 10px;
+  }
+  .verdict h3 { margin-top: 0; color: var(--red); }
+  .good-news {
+    margin: 2rem 0; padding: 1.5rem;
+    background: var(--card); border: 2px solid var(--green);
+    border-radius: 10px;
+  }
+  .good-news h3 { margin-top: 0; color: var(--green); }
+
+  /* Risk list */
+  .risks { margin-top: 1rem; }
+  .risk-item {
+    display: flex; align-items: flex-start; gap: 0.75rem;
+    padding: 0.75rem 0; border-bottom: 1px solid var(--border);
+  }
+  .risk-badge {
+    font-size: 0.7rem; padding: 2px 8px; border-radius: 4px;
+    font-weight: 700; white-space: nowrap; min-width: 60px; text-align: center;
+  }
+  .risk-high { background: rgba(248,81,73,0.15); color: var(--red); }
+  .risk-med  { background: rgba(210,153,29,0.15); color: var(--yellow); }
+  .risk-low  { background: rgba(63,185,80,0.15); color: var(--green); }
+
+  /* Two-col grids */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
+
+  /* Footer */
+  .footer-bar {
+    margin-top: 3rem; padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    color: var(--muted); font-size: 0.8rem;
+  }
+  .big-number {
+    font-size: 3rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .cost-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+  .cost-box {
+    padding: 1.25rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+  }
+  .cost-box .amt { font-size: 1.6rem; font-weight: 700; }
+  .cost-box .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
+  .cost-box.primary { border-color: var(--accent); }
+  .cost-box.primary .amt { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<h1>Little Farm Story: Idle Tycoon</h1>
+<p class="subtitle">Source Rebuildability Assessment &amp; LLM-Augmented Ước tính Tái cấu trúc<br>
+Project được extract từ IL2CPP APK bằng AssetRipper — Unity 2022.3.62f2</p>
+<p class="note">Tất cả ước tính giả định có hỗ trợ LLM xuyên suốt — đây là workflow mặc định.</p>
+
+<!-- Thẻ trạng thái -->
+<div class="cards">
+  <div class="card red">
+    <div class="value">NOT<br>Buildable</div>
+    <div class="label">Trạng thái hiện tại — IL2CPP dump, 0% game code có thể compile</div>
+  </div>
+  <div class="card yellow">
+    <div class="value">11,235</div>
+    <div class="label">Decompiled classes (ARM64 CPP)</div>
+  </div>
+  <div class="card accent">
+    <div class="value">16,546</div>
+    <div class="label">Asset files đã recover</div>
+  </div>
+  <div class="card green">
+    <div class="value">1,162</div>
+    <div class="label">Prefabs + 3 Scenes</div>
+  </div>
+</div>
+
+<h2>📦 Kiểm kê Project</h2>
+
+<table>
+  <tr><th>Asset Type</th><th>Số lượng</th><th>Status</th></tr>
+  <tr><td>Textures</td><td>4,096</td><td>✅ Có thể recover</td></tr>
+  <tr><td>Meshes</td><td>9,530</td><td>✅ Có thể recover</td></tr>
+  <tr><td>Animation Clips</td><td>3,356</td><td>✅ Có thể recover</td></tr>
+  <tr><td>Materials</td><td>2,258</td><td>⚠️ Shader references có thể cần fix</td></tr>
+  <tr><td>Audio Clips</td><td>476</td><td>✅ Có thể recover</td></tr>
+  <tr><td>Prefabs</td><td>1,162</td><td>⚠️ Script references bị vỡ</td></tr>
+  <tr><td>ScriptableObjects</td><td>454</td><td>⚠️ Script references bị vỡ</td></tr>
+  <tr><td>Scenes</td><td>3</td><td>⚠️ Script references bị vỡ</td></tr>
+  <tr><td>Fonts</td><td>25</td><td>✅ Có thể recover</td></tr>
+  <tr><td>Game Assemblies (DLL)</td><td>50+</td><td>❌ IL2CPP stubs — không có method bodies</td></tr>
+  <tr><td>C# Source Files</td><td>38</td><td>❌ Chỉ demo đơn giản — không có game logic</td></tr>
+  <tr><td>CPP Decompiled Source</td><td>11,235</td><td>⚠️ ARM64 reference material</td></tr>
+  <tr style="font-weight:700;"><td>Total Lines of CPP</td><td style="font-weight:700;">~508,000</td><td>Source for LLM translation</td></tr>
+</table>
+
+<h2>🤖 Workflow có LLM hỗ trợ</h2>
+
+<p>All phases are designed around an LLM-first pipeline. The human engineer acts as architect, reviewer, and Unity integrator — the LLM handles translation, boilerplate, and pattern application.</p>
+
+<h3>Per-Class Reconstruction Pipeline</h3>
+<div class="two-col">
+  <div class="card">
+    <div style="color:var(--accent); font-weight:700; margin-bottom:0.5rem;">🔄 Quy trình chuẩn</div>
+    <ol style="font-size:0.85rem; padding-left:1.25rem; color:var(--muted); line-height:1.8;">
+      <li>Human reads CPP + <code>dump.cs</code> signature</li>
+      <li>Human writes <strong>1-paragraph spec</strong></li>
+      <li>LLM translates CPP → idiomatic C#</li>
+      <li>LLM generates Zenject bindings, tests, serialization</li>
+      <li>Human reviews diff, fixes logic errors</li>
+      <li>Human tests in Unity Play Mode</li>
+    </ol>
+    <div style="margin-top:0.75rem; font-size:0.8rem; color:var(--accent);">Throughput: 3–5 classes/day/engineer</div>
+  </div>
+  <div class="card">
+    <div style="color:var(--accent); font-weight:700; margin-bottom:0.5rem;">🧠 Prompt Strategy</div>
+    <ul style="font-size:0.85rem; padding-left:1.25rem; color:var(--muted); line-height:1.8;">
+      <li>Full CPP method body as context</li>
+      <li><code>dump.cs</code> class signature</li>
+      <li>Already-reconstructed sibling classes for consistency</li>
+      <li>Target: Unity 2022.3, Zenject, UniRx idioms</li>
+      <li>Batch similar classes in one session</li>
+      <li>200K token context ≈ 500 CPP lines</li>
+    </ul>
+    <div style="margin-top:0.75rem; font-size:0.8rem; color:var(--accent);">LLM boost: 2–3× on code translation</div>
+  </div>
+</div>
+
+<h3>Các phần LLM làm tốt</h3>
+<table>
+  <tr><th>Hạng mục</th><th>Boost</th></tr>
+  <tr><td>Boilerplate generation — Zenject installers, ScriptableObject wrappers, event wiring, serialization</td><td style="color:var(--green); font-weight:700;">10–20×</td></tr>
+  <tr><td>Documentation &amp; spec generation — class diagrams, architecture docs, per-class summaries</td><td style="color:var(--green); font-weight:700;">10–20×</td></tr>
+  <tr><td>Refactoring / consistency — uniform naming, DI style, error handling across all classes</td><td style="color:var(--green); font-weight:700;">8–15×</td></tr>
+  <tr><td>Pattern recognition — scanning 11K files for repeated architectures</td><td style="color:var(--green); font-weight:700;">5–10×</td></tr>
+  <tr><td>ARM64 CPP → C# translation — simple methods, data classes, stateless utilities</td><td style="color:var(--green); font-weight:700;">3–5×</td></tr>
+  <tr><td>Unit test generation — happy-path coverage</td><td style="color:var(--green); font-weight:700;">3–5×</td></tr>
+</table>
+
+<h3>Các phần cần Human judgment</h3>
+<table>
+  <tr><th>Bottleneck</th><th>Why</th></tr>
+  <tr><td><strong>Game feel &amp; timing</strong></td><td>No runtime — must play original APK side-by-side to match feel.</td></tr>
+  <tr><td><strong>Complex state machines</strong></td><td>ARM64 disassembly of state transitions is lossy. Human draws diagrams from observation.</td></tr>
+  <tr><td><strong>Third-party/proprietary APIs</strong></td><td>Nakama, SayGames SDK — LLM knowledge is stale. Human reads real docs, builds mocks.</td></tr>
+  <tr><td><strong>Unity Editor wiring</strong></td><td>LLMs can't open Unity. Prefab drag-drop, GUID resolution, Play Mode verification are human-only.</td></tr>
+  <tr><td><strong>Economy balance</strong></td><td>LLM recreates code, not numbers. Spreadsheet modeling + playtesting needed.</td></tr>
+  <tr><td><strong>Build &amp; platform debugging</strong></td><td>Hands-on: AAB signing, NDK issues, Xcode quirks.</td></tr>
+</table>
+
+<h2>🔧 Phase 0 — APK Processing</h2>
+<p style="color:var(--muted);">Prerequisite: extract usable metadata from the original APK.</p>
+
+<table>
+  <tr><th>Step</th><th>Tool</th><th>Công sức</th></tr>
+  <tr><td>Extract APK from device</td><td>APK Extractor / ADB</td><td>1 hour</td></tr>
+  <tr><td>Pull <code>libil2cpp.so</code> + <code>global-metadata.dat</code></td><td>unzip / apktool</td><td>15 min</td></tr>
+  <tr><td>Run Il2CppDumper → <code>dump.cs</code> + metadata JSON</td><td><a href="https://github.com/Perfare/Il2CppDumper" style="color:var(--accent)">Il2CppDumper</a></td><td>1 hour</td></tr>
+  <tr><td>LLM-assisted type mapping &amp; validation of dump output</td><td>Claude / Codex scanning dump.cs</td><td>2–3 hours</td></tr>
+  <tr><td>Re-run AssetRipper with clean metadata</td><td>AssetRipper v2.x</td><td>2–4 hours</td></tr>
+  <tr style="font-weight:700;"><td style="color:var(--accent)">Tổng phụ</td><td></td><td style="color:var(--accent)">2 days</td></tr>
+</table>
+<p style="color:var(--muted);">Đầu ra: Clean Unity project + <code>dump.cs</code> with all ~3,000 game classes, fields, and method signatures.</p>
+
+<h2>🧠 Phase 1 — Phân tích Codebase</h2>
+
+<table>
+  <tr><th>Hạng mục</th><th>LLM Vai trò</th><th>Công sức</th></tr>
+  <tr><td>Architecture mapping — Zenject, UniRx, Nakama, LiveOps</td><td>Scan 50+ DLLs, identify DI graph</td><td>2–3 days</td></tr>
+  <tr><td>Data model reconstruction — 454 ScriptableObjects</td><td>Generate class diagrams from <code>dump.cs</code></td><td>1–2 days</td></tr>
+  <tr><td>Class hierarchy diagrams by system</td><td>Produce Mermaid/PlantUML from type signatures</td><td>1–2 days</td></tr>
+  <tr><td>Prefab-to-class mapping — 1,162 prefabs</td><td>Cross-reference YAML GUIDs against <code>dump.cs</code></td><td>2–3 days</td></tr>
+  <tr style="font-weight:700; color: var(--accent)"><td>Tổng phụ</td><td></td><td>1–1.5 weeks</td></tr>
+</table>
+
+<h2>⚙️ Phase 2 — Tái cấu trúc Core Systems</h2>
+<p style="color:var(--muted);">The main event. LLM reads ARM64 CPP + <code>dump.cs</code> signatures, produces idiomatic C#. Human reviews and integrates.</p>
+
+<h3>Assembly chính</h3>
+<table>
+  <tr><th>Assembly</th><th>Size</th><th>Vai trò</th><th>Difficulty</th></tr>
+  <tr><td><strong>Core.dll</strong></td><td>11.3 MB</td><td>Main game logic, DI wiring, state management</td><td><span class="star star-5"></span></td></tr>
+  <tr><td><strong>Models.dll</strong></td><td>1.2 MB</td><td>Data types, configs, serialization</td><td><span class="star star-3"></span></td></tr>
+  <tr><td><strong>SayKit.dll</strong></td><td>4.4 MB</td><td>SayGames SDK core</td><td><span class="star star-4"></span></td></tr>
+  <tr><td><strong>Zenject.dll</strong></td><td>580 KB</td><td>DI framework</td><td><span class="star star-2"></span></td></tr>
+  <tr><td><strong>Services.dll</strong></td><td>232 KB</td><td>Infrastructure services</td><td><span class="star star-3"></span></td></tr>
+  <tr><td><strong>UniRx.dll</strong></td><td>568 KB</td><td>Reactive extensions</td><td><span class="star star-2"></span></td></tr>
+  <tr><td><strong>SayGames.LiveOps.*</strong></td><td>7 DLLs / ~450 KB</td><td>Live events, leaderboards, analytics</td><td><span class="star star-4"></span></td></tr>
+  <tr><td><strong>Nakama.dll</strong></td><td>276 KB</td><td>Multiplayer networking</td><td><span class="star star-4"></span></td></tr>
+  <tr><td><strong>SayGames.Services.*</strong></td><td>701 KB</td><td>Nakama extensions, game services</td><td><span class="star star-3"></span></td></tr>
+</table>
+
+<h3>Theo hệ thống game</h3>
+<table>
+  <tr><th>System</th><th>Est. Classes</th><th>Evidence from Dump</th><th>Công sức</th></tr>
+  <tr><td>🌾 <strong>Farm Core</strong><br><small>planting, watering, harvesting, production chains</small></td><td>200+</td><td>Crops: Alfalfa, Avocado, Bamboo, Carrot, etc.</td><td>1.5–2 weeks</td></tr>
+  <tr><td>🗺️ <strong>Adventure System</strong><br><small>exploration, combat, loot</small></td><td>150+</td><td><code>AdventureWorker</code>, <code>AdventureIslandsGroup</code>, <code>AdventureWinScreen</code></td><td>1–1.5 weeks</td></tr>
+  <tr><td>💰 <strong>Economy / Trading</strong><br><small>buy windows, trade offers, IAP</small></td><td>120+</td><td><code>TradeWindow</code>, <code>BuyWindow</code>, <code>AdditionalBuyWindow</code></td><td>1–1.5 weeks</td></tr>
+  <tr><td>👷 <strong>Workers / Employees</strong><br><small>hiring, upgrades, animations</small></td><td>100+</td><td>10+ types: Scythe, Pony, Donkey, Plucker, Shearer, etc.</td><td>1–1.5 weeks</td></tr>
+  <tr><td>⬆️ <strong>Upgrades / Progression</strong></td><td>80+</td><td><code>UpgradeLabRoadmapPoint</code>, building/tool upgrades</td><td>1 week</td></tr>
+  <tr><td>🖥️ <strong>UI System</strong><br><small>windows, popups, HUD, animations</small></td><td>200+</td><td>1,162 prefabs, window poolable system</td><td>2–2.5 weeks</td></tr>
+  <tr><td>🎪 <strong>LiveOps</strong><br><small>events, leaderboards, seasonal</small></td><td>100+</td><td>SayGames SDK, tourney, Xmas card offers</td><td>1–1.5 weeks</td></tr>
+  <tr><td>🌐 <strong>Networking</strong><br><small>Nakama multiplayer, cloud saves</small></td><td>50+</td><td>Nakama client, matchmaking, persistence</td><td>1 week</td></tr>
+  <tr><td>🚂 <strong>Train System</strong></td><td>50+</td><td><code>TrainPackOffer</code>, <code>TrainTimerWindow</code></td><td>0.5–1 week</td></tr>
+  <tr><td>⛏️ <strong>Tunnel / Maze</strong></td><td>50+</td><td>Tunnel workers, maze prefabs</td><td>0.5–1 week</td></tr>
+  <tr><td>🏘️ <strong>Neighboring Farms</strong></td><td>30+</td><td>Social features, visiting</td><td>0.5 week</td></tr>
+  <tr><td>🔌 <strong>DI / Infrastructure</strong></td><td>50+</td><td>Zenject installers, boot sequencer</td><td>0.5 week</td></tr>
+  <tr><td>📦 <strong>Third-party adaptation</strong></td><td>—</td><td>Package manager: UniRx, DOTween, Cinemachine, OdinInspector, TMP</td><td>0.5 week</td></tr>
+  <tr style="font-weight: 700;"><td style="color:var(--accent)">Tổng phụ</td><td>~1,200</td><td></td><td style="color:var(--accent)">2.5–4 months</td></tr>
+</table>
+
+<h2>🔗 Phase 3 — Re-wiring Unity Asset</h2>
+<p style="color:var(--muted);">LLM assists with YAML analysis and batch GUID replacement, but Unity Editor work is manual.</p>
+
+<table>
+  <tr><th>Hạng mục</th><th>LLM Vai trò</th><th>Công sức</th></tr>
+  <tr><td>Fix 150+ broken MonoBehaviour references</td><td>Generate GUID mapping script from <code>dump.cs</code></td><td>1 week</td></tr>
+  <tr><td>Re-attach scripts to 1,162 prefabs</td><td>Batch YAML patching, verification</td><td>1.5 weeks</td></tr>
+  <tr><td>Rebuild 454 ScriptableObject configs</td><td>Generate wrapper classes, validate serialization</td><td>1 week</td></tr>
+  <tr><td>Fix UI prefab nesting</td><td>Manual Unity work — LLM provides mapping docs</td><td>0.5 week</td></tr>
+  <tr><td>Lighting, navmesh, post-processing</td><td>Manual Unity work</td><td>0.5 week</td></tr>
+  <tr style="font-weight:700; color: var(--accent)"><td>Tổng phụ</td><td></td><td>3–4 weeks</td></tr>
+</table>
+
+<h2>🧪 Phase 4 — Testing &amp; Polish</h2>
+<p style="color:var(--muted);">LLM generates test suites; human handles playtesting and game feel.</p>
+
+<table>
+  <tr><th>Hạng mục</th><th>LLM Vai trò</th><th>Công sức</th></tr>
+  <tr><td>Unit / integration tests</td><td>Generate tests from reconstructed methods</td><td>1.5–2 weeks</td></tr>
+  <tr><td>Full gameplay QA (all systems)</td><td>Playtest vs. original APK side-by-side</td><td>2–3 weeks</td></tr>
+  <tr><td>Performance optimization</td><td>Profile analysis suggestions</td><td>1 week</td></tr>
+  <tr><td>Platform build testing (Android / iOS)</td><td>Build script generation</td><td>1 week</td></tr>
+  <tr><td>Localization verification</td><td>String table validation</td><td>0.5 week</td></tr>
+  <tr style="font-weight:700; color: var(--accent)"><td>Tổng phụ</td><td></td><td>1.5–2 months</td></tr>
+</table>
+
+<h2>📊 Tổng ước tính</h2>
+
+<div class="summary-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+  <div class="sum-box opti">
+    <div class="val">3–4 mo</div>
+    <div class="lbl">Lạc quan<br><small>smooth LLM translation, minimal blockers</small></div>
+  </div>
+  <div class="sum-box real">
+    <div class="val">5–7 mo</div>
+    <div class="lbl">Thực tế<br><small>standard friction, review overhead</small></div>
+  </div>
+  <div class="sum-box pess">
+    <div class="val">8–10 mo</div>
+    <div class="lbl">Bi quan<br><small>complex state machines, network backend rebuild</small></div>
+  </div>
+</div>
+
+<h3>Phase Breakdown</h3>
+<table>
+  <tr><th>Phase</th><th>Lạc quan</th><th>Thực tế</th><th>Bi quan</th></tr>
+  <tr><td>Phase 0 — APK Processing</td><td>1 day</td><td style="font-weight:700; color:var(--accent)">2 days</td><td>3 days</td></tr>
+  <tr><td>Phase 1 — Analysis</td><td>0.5 week</td><td style="font-weight:700; color:var(--accent)">1–1.5 weeks</td><td>2 weeks</td></tr>
+  <tr><td>Phase 2 — Code Reconstruction</td><td>2 months</td><td style="font-weight:700; color:var(--accent)">2.5–4 months</td><td>6 months</td></tr>
+  <tr><td>Phase 3 — Asset Re-wiring</td><td>2 weeks</td><td style="font-weight:700; color:var(--accent)">3–4 weeks</td><td>6 weeks</td></tr>
+  <tr><td>Phase 4 — Testing &amp; Polish</td><td>1 month</td><td style="font-weight:700; color:var(--accent)">1.5–2 months</td><td>3 months</td></tr>
+  <tr style="font-weight:700; background:rgba(88,166,255,0.06);"><td>Total</td><td style="color:var(--green)">3–4 months</td><td style="color:var(--accent); font-size:1.05rem;">5–7 months</td><td style="color:var(--red)">8–10 months</td></tr>
+</table>
+
+<h2>🕒 Quy đổi lịch làm việc</h2>
+
+<table>
+  <tr><th>Chế độ</th><th>Số giờ/tuần</th><th>Hệ số tốc độ so với Fulltime</th><th>Quy đổi 5–7 tháng (Realistic)</th></tr>
+  <tr><td><strong>Fulltime</strong> (8h/ngày, 5 ngày/tuần)</td><td>40h</td><td>1.00x</td><td>5–7 tháng</td></tr>
+  <tr><td><strong>D7</strong> (full 7 day, 8h/ngày)</td><td>56h</td><td>1.40x</td><td>~3.6–5 tháng</td></tr>
+</table>
+<p class="note">Cách tính: thời gian mới ≈ thời gian Fulltime × (40/56) = ×0.714. Chưa tính hao hụt hiệu suất do làm liên tục 7 ngày/tuần.</p>
+
+<h2>💰 Ước tính chi phí</h2>
+
+<div class="two-col">
+  <div class="cost-box primary">
+    <div class="lbl">LLM-AUGMENTED TEAM</div>
+    <div class="amt">~$215K</div>
+    <div class="lbl">
+      2 eng × 7 mo @ $15K/mo = $210K<br>
+      LLM API (200M in + 50M out tokens) = $3–8K
+    </div>
+  </div>
+  <div class="cost-box">
+    <div class="lbl">LLM-AUGMENTED SOLO</div>
+    <div class="amt">~$160K</div>
+    <div class="lbl">
+      1 eng × 10 mo @ $15K/mo = $150K<br>
+      LLM API (heavier usage) = $5–15K
+    </div>
+  </div>
+</div>
+<p style="font-size:0.8rem; color:var(--muted);">
+  API assumptions: Claude Opus at $15/1M input, $75/1M output. ~1,200 classes × 500-line avg CPP bodies. Solo pays more API due to less parallel batching and more iteration cycles.
+</p>
+
+<h2>👥 Nhân sự cần thiết</h2>
+
+<table>
+  <tr><th>Vai trò</th><th>Số lượng</th><th>Mức độ tham gia</th><th>Kỹ năng chính</th></tr>
+  <tr><td>Senior Unity / C# Engineer</td><td>2</td><td>Full-time</td><td>IL2CPP RE experience, Zenject/UniRx, LLM prompt fluency</td></tr>
+  <tr><td>Technical / Game Designer</td><td>1</td><td>Full-time</td><td>Reference original gameplay, config balancing, playtesting</td></tr>
+  <tr><td>QA Engineer</td><td>1</td><td>Part-time → ramp Phase 3–4</td><td>Idle game testing, regression suites</td></tr>
+</table>
+
+<h2>⚠️ Danh sách rủi ro</h2>
+
+<div class="risks">
+  <div class="risk-item">
+    <span class="risk-badge risk-high">CRITICAL</span>
+    <div>
+      <strong>ARM64 → C# fidelity ceiling</strong><br>
+      IL2CPP compilation is lossy. Async state machines, generic specialization, and tail calls are ambiguous even for LLMs. Est. ~15% of methods need full human rewrite from scratch with side-by-side APK observation.
+    </div>
+  </div>
+  <div class="risk-item">
+    <span class="risk-badge risk-high">HIGH</span>
+    <div>
+      <strong>LLM hallucination in game logic</strong><br>
+      LLMs confidently produce plausible-but-wrong logic for complex methods. Every generated method requires human review. This review overhead is the throughput ceiling.
+    </div>
+  </div>
+  <div class="risk-item">
+    <span class="risk-badge risk-high">HIGH</span>
+    <div>
+      <strong>Network-dependent features</strong><br>
+      Nakama multiplayer requires a running server. Without the original backend, a mock or alternative server must be built.
+    </div>
+  </div>
+  <div class="risk-item">
+    <span class="risk-badge risk-high">HIGH</span>
+    <div>
+      <strong>Proprietary SayGames SDK</strong><br>
+      LiveOps, analytics, and some UI components are proprietary. These must be replaced with open or custom alternatives.
+    </div>
+  </div>
+  <div class="risk-item">
+    <span class="risk-badge risk-med">MEDIUM</span>
+    <div>
+      <strong>Unity Editor bottleneck</strong><br>
+      No LLM can operate Unity Editor. Prefab wiring, Play Mode verification, and asset GUID resolution are human-only. Limits Phase 3 speedup.
+    </div>
+  </div>
+  <div class="risk-item">
+    <span class="risk-badge risk-med">MEDIUM</span>
+    <div>
+      <strong>Shader / URP fidelity</strong><br>
+      AssetRipper may not perfectly recover URP shader variants. Some materials may render differently.
+    </div>
+  </div>
+  <div class="risk-item">
+    <span class="risk-badge risk-med">MEDIUM</span>
+    <div>
+      <strong>Playtesting for game feel</strong><br>
+      Timing, animation sync, UI responsiveness require actual gameplay. LLMs cannot "feel" the game. Iteration cycles dominate Phase 4.
+    </div>
+  </div>
+  <div class="risk-item">
+    <span class="risk-badge risk-med">MEDIUM</span>
+    <div>
+      <strong>Scope creep</strong><br>
+      You'll discover mechanics you didn't know existed once deep in the codebase. Guaranteed.
+    </div>
+  </div>
+  <div class="risk-item">
+    <span class="risk-badge risk-low">LOW</span>
+    <div>
+      <strong>Asset format compatibility</strong><br>
+      Unity 2022.3 is current LTS — asset format is stable and well-documented.
+    </div>
+  </div>
+</div>
+
+<h2>🏁 Kết luận</h2>
+
+<div class="good-news">
+  <h3>✅ What's Có thể recover</h3>
+  <ul>
+    <li>All art, audio, animations, and UI layouts</li>
+    <li>Full class/type architecture via APK → Il2CppDumper → <code>dump.cs</code></li>
+    <li>Method signatures, field names, serialization tags</li>
+    <li>String literals and localization data</li>
+    <li>Cleaner Unity project after Phase 0 re-export</li>
+  </ul>
+</div>
+
+<div class="verdict">
+  <h3>❌ What's NOT Có thể recover</h3>
+  <ul>
+    <li>Original C# method bodies — lost in IL2CPP AOT compilation</li>
+    <li>Inline comments, documentation, commit history</li>
+    <li>Original backend server (Nakama configs, LiveOps dashboards)</li>
+  </ul>
+</div>
+
+<div style="text-align:center; margin:2.5rem 0;">
+  <div class="big-number">5–7 MONTHS</div>
+  <div style="color:var(--muted); font-size:1.1rem; margin-top:0.25rem;">
+    Thực tế timeline — <strong>có LLM hỗ trợ</strong> team of 2 engineers + 1 designer
+  </div>
+
+  <div style="margin-top:1.5rem; padding:1.25rem; background:var(--card); border:1px solid var(--green); border-radius:8px; text-align:left;">
+    <strong style="color:var(--green);">💡 Khuyến nghị:</strong>
+    Instead of reverse-engineering every line, consider using these recovered assets to build a <strong>new game inspired by the original</strong>. Implement your own game design using the existing art, audio, and prefab blueprints as reference. This cuts the timeline to <strong>2–4 months</strong> and avoids the legal grey area of cloning an existing game verbatim.
+  </div>
+</div>
+
+<div class="footer-bar">
+  <span>Phân tích dựa trên AssetRipper IL2CPP dump</span>
+  <span>Unity 2022.3.62f2 · 50+ assemblies · ~508K LOC CPP</span>
+</div>
+
+</body>
+</html>
